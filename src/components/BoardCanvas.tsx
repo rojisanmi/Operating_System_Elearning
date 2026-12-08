@@ -1,11 +1,13 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import HighlighterCanvas from './HighlighterCanvas';
+import type { ToolMode } from '../App';
 
 interface BoardCanvasProps {
   children: React.ReactNode;
-  highlighterActive: boolean;
+  toolMode: ToolMode;
   highlighterColor: string;
   highlighterSize: number;
+  eraserSize: number;
   clearTrigger: number;
   transform: { x: number; y: number; scale: number };
   onTransformChange: (transform: { x: number; y: number; scale: number }) => void;
@@ -14,9 +16,10 @@ interface BoardCanvasProps {
 
 export const BoardCanvas: React.FC<BoardCanvasProps> = ({
   children,
-  highlighterActive,
+  toolMode,
   highlighterColor,
   highlighterSize,
+  eraserSize,
   clearTrigger,
   transform,
   onTransformChange,
@@ -48,7 +51,7 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
       // Left click button 0: pan only when clicking on canvas background directly
       if (
         e.button === 0 &&
-        !highlighterActive &&
+        toolMode === 'select' &&
         (e.target as HTMLElement).tagName === 'DIV' &&
         (e.target as HTMLElement).classList.contains('dot-grid')
       ) {
@@ -56,7 +59,7 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         startPan(e);
       }
     },
-    [highlighterActive, startPan]
+    [toolMode, startPan]
   );
 
   const handleMouseMove = useCallback(
@@ -96,7 +99,7 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
   // Touch handlers for mobile
   const handleTouchStart = useCallback(
     (e: React.TouchEvent) => {
-      if (highlighterActive) return;
+      if (toolMode !== 'select') return;
       if (e.touches.length === 2) {
         const dx = e.touches[0].clientX - e.touches[1].clientX;
         const dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -113,12 +116,12 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         });
       }
     },
-    [highlighterActive, transform]
+    [toolMode, transform]
   );
 
   const handleTouchMove = useCallback(
     (e: React.TouchEvent) => {
-      if (highlighterActive) return;
+      if (toolMode !== 'select') return;
       if (e.touches.length === 2 && lastTouchDistance.current !== null) {
         e.preventDefault();
         const dx = e.touches[0].clientX - e.touches[1].clientX;
@@ -149,7 +152,7 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         });
       }
     },
-    [highlighterActive, transform, isPanning, panStart, onTransformChange]
+    [toolMode, transform, isPanning, panStart, onTransformChange]
   );
 
   const handleTouchEnd = useCallback(() => {
@@ -195,8 +198,14 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`w-full h-screen overflow-hidden dot-grid bg-gray-50 select-none ${
-        isPanning ? 'cursor-grabbing' : highlighterActive ? 'cursor-crosshair' : 'cursor-grab'
+      className={`relative w-full h-screen overflow-hidden dot-grid bg-gray-50 select-none ${
+        isPanning
+          ? 'cursor-grabbing'
+          : toolMode === 'highlighter'
+          ? 'cursor-crosshair'
+          : toolMode === 'eraser'
+          ? 'cursor-none'
+          : 'cursor-grab'
       }`}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -257,17 +266,18 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         className="relative"
       >
         {children}
-        {/* Native incremental 2D highlighter canvas - hardware accelerated with CSS transform */}
-        <HighlighterCanvas
-          active={highlighterActive}
-          color={highlighterColor}
-          size={highlighterSize}
-          clearTrigger={clearTrigger}
-          onPanStart={startPan}
-          width={3800}
-          height={2300}
-        />
       </div>
+
+      {/* Viewport-wide Highlighter & Eraser overlay mapped to world coordinates */}
+      <HighlighterCanvas
+        toolMode={toolMode}
+        color={highlighterColor}
+        size={highlighterSize}
+        eraserSize={eraserSize}
+        transform={transform}
+        clearTrigger={clearTrigger}
+        onPanStart={startPan}
+      />
     </div>
   );
 };

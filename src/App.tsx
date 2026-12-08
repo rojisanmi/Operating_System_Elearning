@@ -7,18 +7,23 @@ import MindMapView from './components/MindMapView';
 import ExerciseView from './components/ExerciseView';
 import MemoryMindMapView from './components/MemoryMindMapView';
 import MemoryExerciseView from './components/MemoryExerciseView';
+import SchedulingMindMapView from './components/SchedulingMindMapView';
+import SchedulingExerciseView from './components/SchedulingExerciseView';
 
 const MINDMAP_DEFAULT_TRANSFORM = { x: 30, y: 25, scale: 0.58 };
 const EXERCISE_DEFAULT_TRANSFORM = { x: 40, y: 20, scale: 0.92 };
 
-type Page = 'landing' | 'deadlock' | 'memory';
+export type ToolMode = 'select' | 'highlighter' | 'eraser';
+
+type Page = 'landing' | 'deadlock' | 'memory' | 'scheduling';
 
 export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<Page>('landing');
   const [activeTab, setActiveTab] = useState<'mindmap' | 'exercises'>('mindmap');
-  const [highlighterActive, setHighlighterActive] = useState(false);
+  const [toolMode, setToolMode] = useState<ToolMode>('select');
   const [highlighterColor, setHighlighterColor] = useState('#facc15');
   const [highlighterSize, setHighlighterSize] = useState(24);
+  const [eraserSize, setEraserSize] = useState(28);
   const [clearTrigger, setClearTrigger] = useState(0);
   const [transform, setTransform] = useState(MINDMAP_DEFAULT_TRANSFORM);
 
@@ -40,8 +45,10 @@ export const App: React.FC = () => {
 
   const handleFitToScreen = useCallback(() => {
     if (activeTab === 'mindmap') {
-      const scaleX = window.innerWidth / 3650;
-      const scaleY = window.innerHeight / 2250;
+      const targetW = currentPage === 'scheduling' ? 2350 : 3650;
+      const targetH = currentPage === 'scheduling' ? 1480 : 2250;
+      const scaleX = window.innerWidth / targetW;
+      const scaleY = window.innerHeight / targetH;
       const scale = Math.min(scaleX, scaleY, 0.75);
       setTransform({ x: 20, y: 20, scale: Math.max(scale, 0.25) });
     } else {
@@ -51,21 +58,24 @@ export const App: React.FC = () => {
         scale: 0.9,
       });
     }
-  }, [activeTab]);
+  }, [activeTab, currentPage]);
 
-  const handleSelectMaterial = useCallback((material: 'deadlock' | 'memory') => {
-    setCurrentPage(material);
-    setActiveTab('mindmap');
-    setTransform(MINDMAP_DEFAULT_TRANSFORM);
-    setHighlighterActive(false);
-    setClearTrigger(0);
-  }, []);
+  const handleSelectMaterial = useCallback(
+    (material: 'deadlock' | 'memory' | 'scheduling') => {
+      setCurrentPage(material);
+      setActiveTab('mindmap');
+      setTransform(MINDMAP_DEFAULT_TRANSFORM);
+      setToolMode('select');
+      setClearTrigger(0);
+    },
+    []
+  );
 
   const handleBack = useCallback(() => {
     setCurrentPage('landing');
     setActiveTab('mindmap');
     setTransform(MINDMAP_DEFAULT_TRANSFORM);
-    setHighlighterActive(false);
+    setToolMode('select');
   }, []);
 
   // Landing page
@@ -75,14 +85,21 @@ export const App: React.FC = () => {
 
   // Material label for navbar
   const materialLabel =
-    currentPage === 'deadlock' ? 'Deadlock Board' : 'Memori Board';
+    currentPage === 'deadlock'
+      ? 'Deadlock Board'
+      : currentPage === 'memory'
+      ? 'Memori Board'
+      : 'Scheduling Board';
 
   // Determine which content to render
   const renderContent = () => {
     if (currentPage === 'deadlock') {
       return activeTab === 'mindmap' ? <MindMapView /> : <ExerciseView />;
     }
-    return activeTab === 'mindmap' ? <MemoryMindMapView /> : <MemoryExerciseView />;
+    if (currentPage === 'memory') {
+      return activeTab === 'mindmap' ? <MemoryMindMapView /> : <MemoryExerciseView />;
+    }
+    return activeTab === 'mindmap' ? <SchedulingMindMapView /> : <SchedulingExerciseView />;
   };
 
   return (
@@ -95,22 +112,25 @@ export const App: React.FC = () => {
         onBack={handleBack}
       />
 
-      {/* Floating Toolbar (Highlighter & Zoom Controls) */}
+      {/* Floating Toolbar (Highlighter, Eraser & Zoom Controls) */}
       <FloatingToolbar
-        highlighterActive={highlighterActive}
+        toolMode={toolMode}
         highlighterColor={highlighterColor}
         highlighterSize={highlighterSize}
-        onSetHighlighter={setHighlighterActive}
+        eraserSize={eraserSize}
+        onSetToolMode={setToolMode}
         onColorChange={setHighlighterColor}
         onSizeChange={setHighlighterSize}
+        onEraserSizeChange={setEraserSize}
         onClearInk={handleClearInk}
       />
 
-      {/* Miro-Style Pan & Zoom Canvas with integrated native GPU-accelerated Highlighter */}
+      {/* Miro-Style Pan & Zoom Canvas with integrated Highlighter & Eraser */}
       <BoardCanvas
-        highlighterActive={highlighterActive}
+        toolMode={toolMode}
         highlighterColor={highlighterColor}
         highlighterSize={highlighterSize}
+        eraserSize={eraserSize}
         clearTrigger={clearTrigger}
         transform={transform}
         onTransformChange={setTransform}

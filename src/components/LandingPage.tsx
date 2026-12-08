@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface LandingPageProps {
-  onSelectMaterial: (material: 'deadlock' | 'memory') => void;
+  onSelectMaterial: (material: 'deadlock' | 'memory' | 'scheduling') => void;
 }
 
 const materials = [
@@ -41,15 +41,33 @@ const materials = [
       arrowColor: 'text-emerald-500',
     },
   },
+  {
+    id: 'scheduling' as const,
+    icon: '⏱️',
+    title: 'Scheduling',
+    description:
+      'Mind Map & Latihan Soal CPU Scheduling (FCFS, SPN, SRT, HRRN, Round-Robin, Feedback)',
+    accent: {
+      bg: 'bg-purple-50',
+      border: 'border-purple-200',
+      hoverBorder: 'hover:border-purple-400',
+      hoverShadow: 'hover:shadow-purple-200/50',
+      iconBg: 'bg-purple-100',
+      titleColor: 'text-purple-950',
+      descColor: 'text-purple-800',
+      badgeBg: 'bg-purple-600',
+      arrowColor: 'text-purple-500',
+    },
+  },
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onSelectMaterial,
 }) => {
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-gray-50 dot-grid flex items-center justify-center select-none">
+    <div className="relative w-screen h-screen overflow-y-auto bg-gray-50 dot-grid flex items-center justify-center select-none py-8">
       {/* Centered content container */}
-      <div className="flex flex-col items-center gap-10 px-6 max-w-3xl w-full">
+      <div className="flex flex-col items-center gap-10 px-6 max-w-5xl w-full">
         {/* Logo & Header */}
         <div className="flex flex-col items-center gap-3">
           <div className="flex items-center gap-3">
@@ -73,7 +91,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {/* Material cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 w-full">
           {materials.map((mat) => (
             <button
               key={mat.id}

@@ -850,27 +850,27 @@ export const MemoryExerciseView: React.FC = () => {
               </span>
             </div>
 
-            <table className="border-collapse border border-gray-300 text-xs w-full text-center font-mono">
+            <table className="border-collapse text-xs w-full text-center font-mono">
               <thead>
-                <tr className="bg-slate-100 font-bold text-gray-800">
-                  <th className="py-2.5 px-3 border border-gray-300 text-left w-24">PAS</th>
+                <tr className="font-bold text-gray-800">
+                  <th className="py-2 px-3 border-0 bg-transparent text-left w-24 text-gray-600">PAS</th>
                   {virtualMemorySoal.given.pas.map((p, i) => (
                     <th
                       key={i}
                       colSpan={vmAlgorithm === 'clock' ? 2 : 1}
-                      className="py-2.5 px-1 border border-gray-300 text-purple-900 bg-purple-50/70 font-black text-sm"
+                      className="py-2 px-1 border-0 bg-transparent text-purple-900 font-black text-base"
                     >
                       {p}
                     </th>
                   ))}
                 </tr>
                 {vmAlgorithm === 'clock' && (
-                  <tr className="bg-slate-50 text-[10px] text-gray-500 font-bold">
-                    <th className="py-1 px-2 border border-gray-300 text-left">Kolom</th>
+                  <tr className="text-[10px] text-gray-500 font-bold">
+                    <th className="py-1 px-2 border-0 bg-transparent text-left" />
                     {virtualMemorySoal.given.pas.map((_, i) => (
                       <React.Fragment key={i}>
-                        <th className="py-1 px-0.5 border border-gray-300 text-amber-700 bg-amber-50/50 w-7 sm:w-8">→</th>
-                        <th className="py-1 px-0.5 border border-gray-300 text-purple-800 bg-purple-50/40 w-9 sm:w-10">Page</th>
+                        <th className="py-1 px-0.5 border-0 bg-transparent text-amber-700 w-7 sm:w-8">→</th>
+                        <th className="py-1 px-0.5 border-0 bg-transparent text-purple-800 w-9 sm:w-10">Page</th>
                       </React.Fragment>
                     ))}
                   </tr>
@@ -880,7 +880,7 @@ export const MemoryExerciseView: React.FC = () => {
                 {/* Frame Rows 0, 1, 2 (Editable Inputs) */}
                 {[0, 1, 2].map((fIdx) => (
                   <tr key={fIdx} className="hover:bg-slate-50">
-                    <td className="py-2 px-3 border border-gray-300 text-left font-bold text-gray-700 bg-gray-50 whitespace-nowrap">
+                    <td className="py-2 px-3 border border-gray-400 text-left font-bold text-gray-700 bg-gray-50 whitespace-nowrap">
                       Frame {fIdx}
                     </td>
                     {Array.from({ length: 12 }).map((_, stepIdx) => {
@@ -898,7 +898,7 @@ export const MemoryExerciseView: React.FC = () => {
                         <React.Fragment key={stepIdx}>
                           {/* Extra Pointer column on left for Clock Policy */}
                           {vmAlgorithm === 'clock' && (
-                            <td className="p-0.5 border border-gray-300 bg-amber-50/20 text-center">
+                            <td className="p-0.5 border border-gray-400 bg-amber-50/20 text-center">
                               <input
                                 type="text"
                                 value={userPtr}
@@ -916,7 +916,7 @@ export const MemoryExerciseView: React.FC = () => {
                           )}
 
                           {/* Page content column */}
-                          <td className="p-0.5 sm:p-1 border border-gray-300 text-center">
+                          <td className="p-0.5 sm:p-1 border border-gray-400 text-center">
                             <input
                               type="text"
                               value={userVal}
@@ -937,9 +937,9 @@ export const MemoryExerciseView: React.FC = () => {
                   </tr>
                 ))}
 
-                {/* Fault Row (Editable Inputs) */}
-                <tr className="bg-rose-50/50">
-                  <td className="py-2 px-3 border border-gray-300 text-left font-bold text-rose-800 bg-rose-50/70 whitespace-nowrap">
+                {/* Fault Row (Outside table — no cell borders) */}
+                <tr>
+                  <td className="pt-2.5 pb-1 px-3 border-0 bg-transparent text-left font-bold text-rose-800 whitespace-nowrap">
                     Fault (F)
                   </td>
                   {Array.from({ length: 12 }).map((_, stepIdx) => {
@@ -952,19 +952,19 @@ export const MemoryExerciseView: React.FC = () => {
                       <td
                         key={stepIdx}
                         colSpan={vmAlgorithm === 'clock' ? 2 : 1}
-                        className="p-0.5 sm:p-1 border border-gray-300 text-center"
+                        className="pt-2.5 pb-1 px-0.5 sm:px-1 border-0 bg-transparent text-center"
                       >
                         <input
                           type="text"
                           value={userVal}
                           onChange={(e) => handleFaultChange(stepIdx, e.target.value)}
                           placeholder=""
-                          className={`w-9 h-8 sm:w-10 sm:h-9 text-center font-mono font-black text-xs rounded-lg border transition-all focus:outline-none focus:ring-2 ${
+                          className={`w-9 h-8 sm:w-10 sm:h-9 text-center font-mono font-black text-xs transition-all focus:outline-none ${
                             isCorrect
-                              ? 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-300'
+                              ? 'bg-emerald-50 border-b-2 border-emerald-500 text-emerald-950 rounded-md'
                               : isIncorrect
-                              ? 'bg-rose-50 border-rose-500 text-rose-950 ring-1 ring-rose-300'
-                              : 'bg-white border-rose-200 text-gray-900 focus:ring-rose-500 hover:border-rose-300'
+                              ? 'bg-rose-50 border-b-2 border-rose-500 text-rose-950 rounded-md'
+                              : 'bg-transparent border-b-2 border-dashed border-rose-300 text-rose-700 focus:border-rose-500 hover:border-rose-400'
                           }`}
                         />
                       </td>

@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
+import type { ToolMode } from '../App';
 
 interface FloatingToolbarProps {
-  highlighterActive: boolean;
+  toolMode: ToolMode;
   highlighterColor: string;
   highlighterSize: number;
-  onSetHighlighter: (active: boolean) => void;
+  eraserSize: number;
+  onSetToolMode: (mode: ToolMode) => void;
   onColorChange: (color: string) => void;
   onSizeChange: (size: number) => void;
+  onEraserSizeChange: (size: number) => void;
   onClearInk: () => void;
 }
 
@@ -24,13 +27,21 @@ const SIZES = [
   { label: 'Tebal', value: 40, iconSize: 16 },
 ];
 
+const ERASER_SIZES = [
+  { label: 'Kecil', value: 16, iconSize: 8 },
+  { label: 'Sedang', value: 28, iconSize: 12 },
+  { label: 'Besar', value: 48, iconSize: 18 },
+];
+
 export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
-  highlighterActive,
+  toolMode,
   highlighterColor,
   highlighterSize,
-  onSetHighlighter,
+  eraserSize,
+  onSetToolMode,
   onColorChange,
   onSizeChange,
+  onEraserSizeChange,
   onClearInk,
 }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -40,8 +51,8 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
       className="fixed bottom-6 left-6 flex flex-col gap-2 items-start select-none pointer-events-auto"
       style={{ zIndex: 9999 }}
     >
-      {/* Mode hint indicator when highlighter is active */}
-      {highlighterActive && (
+      {/* Mode hint indicator when highlighter or eraser is active */}
+      {toolMode === 'highlighter' && (
         <div className="bg-amber-500/95 backdrop-blur-md text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-2 border border-amber-300 animate-in fade-in slide-in-from-bottom-2">
           <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
           <span>Mode Stabilo Aktif</span>
@@ -51,8 +62,18 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         </div>
       )}
 
-      {/* Color & Size settings popover */}
-      {paletteOpen && highlighterActive && (
+      {toolMode === 'eraser' && (
+        <div className="bg-rose-500/95 backdrop-blur-md text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-2 border border-rose-300 animate-in fade-in slide-in-from-bottom-2">
+          <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+          <span>Mode Penghapus Aktif</span>
+          <span className="text-rose-100 font-normal text-[11px]">
+            (Klik kiri = hapus stabilo, Klik kanan = geser)
+          </span>
+        </div>
+      )}
+
+      {/* Color & Size settings popover for Highlighter */}
+      {paletteOpen && toolMode === 'highlighter' && (
         <div className="bg-white/95 backdrop-blur-xl border border-gray-200 rounded-3xl p-3 shadow-xl flex flex-col gap-3 animate-in zoom-in-95 duration-150">
           {/* Colors row */}
           <div className="flex items-center gap-2">
@@ -107,16 +128,48 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         </div>
       )}
 
+      {/* Size settings popover for Eraser */}
+      {paletteOpen && toolMode === 'eraser' && (
+        <div className="bg-white/95 backdrop-blur-xl border border-gray-200 rounded-3xl p-3 shadow-xl flex items-center gap-2 animate-in zoom-in-95 duration-150">
+          <span className="text-[11px] font-bold text-gray-500 w-14">Ukuran:</span>
+          <div className="flex items-center gap-1.5">
+            {ERASER_SIZES.map((s) => (
+              <button
+                key={s.value}
+                onClick={() => onEraserSizeChange(s.value)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  eraserSize === s.value
+                    ? 'bg-rose-600 text-white shadow-xs'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+                title={`Ukuran Penghapus ${s.label} (${s.value}px)`}
+              >
+                <span
+                  className={`rounded-full inline-block border ${
+                    eraserSize === s.value ? 'border-white bg-rose-200' : 'border-gray-400 bg-white'
+                  }`}
+                  style={{
+                    width: s.iconSize,
+                    height: s.iconSize,
+                  }}
+                />
+                <span>{s.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Main floating control pill */}
       <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-xl border border-gray-200/90 rounded-2xl p-1.5 shadow-xl shadow-black/8">
         {/* Select & Pan mode button */}
         <button
           onClick={() => {
-            onSetHighlighter(false);
+            onSetToolMode('select');
             setPaletteOpen(false);
           }}
           className={`px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer ${
-            !highlighterActive
+            toolMode === 'select'
               ? 'bg-gray-900 text-white shadow-sm'
               : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
           }`}
@@ -138,15 +191,15 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         {/* Highlighter pen button */}
         <button
           onClick={() => {
-            if (!highlighterActive) {
-              onSetHighlighter(true);
+            if (toolMode !== 'highlighter') {
+              onSetToolMode('highlighter');
               setPaletteOpen(true);
             } else {
               setPaletteOpen(!paletteOpen);
             }
           }}
           className={`px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs font-bold transition-all cursor-pointer relative ${
-            highlighterActive
+            toolMode === 'highlighter'
               ? 'bg-amber-100 text-amber-900 border border-amber-300 shadow-xs'
               : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
           }`}
@@ -165,6 +218,34 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
             className="w-3.5 h-3.5 rounded-full border border-black/20 shadow-xs"
             style={{ backgroundColor: highlighterColor }}
           />
+        </button>
+
+        {/* Eraser button */}
+        <button
+          onClick={() => {
+            if (toolMode !== 'eraser') {
+              onSetToolMode('eraser');
+              setPaletteOpen(true);
+            } else {
+              setPaletteOpen(!paletteOpen);
+            }
+          }}
+          className={`px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer ${
+            toolMode === 'eraser'
+              ? 'bg-rose-100 text-rose-900 border border-rose-300 shadow-xs'
+              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
+          }`}
+          title="Mode Penghapus (Hapus Sebagian Coretan Stabilo)"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21m9 0H7m5-14 7 7"
+            />
+          </svg>
+          <span>Penghapus</span>
         </button>
 
         <div className="w-px h-5 bg-gray-200" />
